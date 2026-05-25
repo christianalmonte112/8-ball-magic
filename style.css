@@ -1,0 +1,247 @@
+:root {
+    --primary-color: #ff4500;
+    --secondary-color: #1e90ff;
+    --text-color: #fff;
+    --container-bg: rgba(0, 0, 0, 0.8);
+    --disabled-opacity: 0.5;
+}
+
+body {
+    font-family: 'Roboto', sans-serif;
+    background-image: url('https://raw.githubusercontent.com/christianalmonte112/AI_Native_Journey/refs/heads/main/fongs%20bathroom.jpg');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    color: var(--text-color);
+    display: flex;
+    align-items: center;
+    justify-content: flex-start; /* Align content to the top */
+    flex-direction: column;
+    min-height: 100vh;
+    margin: 0;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+.main-container {
+    width: 100%;
+    max-width: 700px; /* Centered column layout */
+}
+
+.game-container {
+    text-align: center;
+    background-color: var(--container-bg);
+    padding: 2em;
+    border-radius: 15px;
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.5);
+    border: 1px solid #444;
+    margin-bottom: 2em;
+}
+
+.feed-container {
+    background-color: var(--container-bg);
+    padding: 1.5em;
+    border-radius: 15px;
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.5);
+    border: 1px solid #444;
+    max-height: 500px; /* Max height for scrolling */
+    display: flex;
+    flex-direction: column;
+}
+
+.user-management {
+    margin-bottom: 2em;
+}
+
+#usernameInput {
+    padding: 10px;
+    width: 60%;
+    border: 1px solid var(--primary-color);
+    border-radius: 8px;
+    background: #333;
+    color: var(--text-color);
+}
+
+#setUserButton {
+    padding: 10px 20px;
+    background: var(--primary-color);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-left: 10px;
+    font-weight: bold;
+}
+
+#currentUserDisplay {
+    margin-top: 1em;
+    font-size: 1.2em;
+    color: var(--primary-color);
+    font-weight: bold;
+    min-height: 1.5em;
+}
+
+.game-locked {
+    opacity: var(--disabled-opacity);
+    pointer-events: none;
+}
+
+#eight-ball-container {
+    perspective: 1200px;
+}
+
+.eight-ball {
+    width: 280px;
+    height: 280px;
+    border-radius: 50%;
+    margin: 1em auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    transform-style: preserve-3d;
+    transform: rotateX(var(--rotateX, 0)) rotateY(var(--rotateY, 0));
+    transition: transform 0.1s linear;
+    background: radial-gradient(circle at 50% 120%, #bbb, #888 10%, #111 80%), radial-gradient(circle at 50% 40%, white, rgba(255,255,255,0) 30%);
+    background-color: #000;
+    box-shadow: inset 0 -10px 40px rgba(0,0,0,0.8), 0 20px 50px rgba(0,0,0,0.6);
+}
+
+.eight-ball::before {
+    content: '';
+    position: absolute;
+    top: 5%;
+    left: 10%;
+    width: 80%;
+    height: 80%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.8), rgba(255,255,255,0.4) 15%, rgba(255,255,255,0) 60%);
+    transform: rotateZ(var(--rotateZ, 45deg)) rotateX(var(--glareRotateX, 60deg)) rotateY(var(--glareRotateY, 0deg));
+    transition: transform 0.1s linear;
+}
+
+.eight-ball.shake {
+    animation: shake 0.82s cubic-bezier(.36,.07,.19,.97) both;
+}
+
+.answer-window {
+    width: 150px;
+    height: 150px;
+    background-color: #000;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    overflow: hidden;
+    border: 5px solid #111;
+    box-shadow: inset 0 0 20px #000;
+    transform: translateZ(50px);
+}
+
+.answer-triangle {
+    width: 0;
+    height: 0;
+    border-left: 65px solid transparent;
+    border-right: 65px solid transparent;
+    border-bottom: 110px solid #1a237e;
+    position: relative;
+    filter: blur(0.5px);
+}
+
+#answer {
+    color: #64b5f6;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 18px;
+    font-weight: bold;
+    width: 130px;
+    text-align: center;
+    position: absolute;
+    top: 65px;
+    left: -65px;
+    opacity: 0;
+    transform: translateY(20px) scale(0.8);
+    filter: blur(2px);
+    transition: opacity 0.7s ease-out, transform 0.7s ease-out, filter 0.7s ease-out;
+}
+
+#answer.visible {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+}
+
+#questionInput {
+    width: 80%;
+    padding: 12px;
+    border: 1px solid var(--primary-color);
+    border-radius: 8px;
+    margin-top: 1em;
+    background-color: #333;
+    color: var(--text-color);
+    font-family: inherit;
+    text-align: center;
+}
+
+.tabs {
+    display: flex;
+    border-bottom: 1px solid #444;
+    margin-bottom: 1em;
+}
+
+.tab {
+    flex: 1;
+    padding: 0.75em;
+    cursor: pointer;
+    background: transparent;
+    border: none;
+    color: #888;
+    font-weight: bold;
+    font-size: 1em;
+}
+
+.tab.active {
+    color: var(--primary-color);
+    border-bottom: 2px solid var(--primary-color);
+}
+
+#feedContent {
+    flex-grow: 1;
+    overflow-y: auto;
+    padding-right: 10px;
+}
+
+.feed-item {
+    background: rgba(255,255,255,0.05);
+    padding: 1em;
+    border-radius: 8px;
+    margin-bottom: 1em;
+    text-align: left;
+}
+
+.feed-item p {
+    margin: 0;
+}
+
+.feed-item .user {
+    font-size: 0.8em;
+    color: #aaa;
+    margin-bottom: 4px;
+}
+
+.feed-item .question {
+    font-weight: bold;
+    color: #fff;
+}
+
+.feed-item .feed-answer {
+    color: var(--primary-color);
+}
+
+@keyframes shake {
+  10%, 90% { transform: translate3d(-2px, 0, 0) rotateX(var(--rotateX, 0)) rotateY(var(--rotateY, 0)); }
+  20%, 80% { transform: translate3d(3px, 0, 0) rotateX(var(--rotateX, 0)) rotateY(var(--rotateY, 0)); }
+  30%, 50%, 70% { transform: translate3d(-5px, 0, 0) rotateX(var(--rotateX, 0)) rotateY(var(--rotateY, 0)); }
+  40%, 60% { transform: translate3d(5px, 0, 0) rotateX(var(--rotateX, 0)) rotateY(var(--rotateY, 0)); }
+}

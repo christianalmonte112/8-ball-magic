@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Magic 8-Ball</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #ff4500;
+            --text-color: #fff;
+            --container-bg: rgba(0, 0, 0, 0.82);
+            --disabled-opacity: 0.45;
+            --ball-size: min(300px, 70vw);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-image: url('https://raw.githubusercontent.com/christianalmonte112/AI_Native_Journey/refs/heads/main/fongs%20bathroom.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            color: var(--text-color);
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            flex-direction: column;
+            min-height: 100vh;
+            margin: 0;
+            padding: 16px;
+        }
+
+        .main-container {
+            width: 100%;
+            max-width: 680px;
+            margin: 0 auto;
+        }
+
+        .game-container {
+            text-align: center;
+            background-color: var(--container-bg);
+            padding: 1.6em;
+            border-radius: 18px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+            border: 1px solid #444;
+            margin-bottom: 1.4em;
+            backdrop-filter: blur(4px);
+        }
+
+        .feed-container {
+            background-color: var(--container-bg);
+            padding: 1.2em;
+            border-radius: 18px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+            border: 1px solid #444;
+            max-height: 420px;
+            display: flex;
+            flex-direction: column;
+            backdrop-filter: blur(4px);
+        }
+
+        /* ── User management ── */
+        .user-management { margin-bottom: 1.4em; }
+
+        .user-management h2 { margin: 0 0 0.8em; font-size: 1.3em; }
+
+        .user-row {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        #usernameInput {
+            padding: 10px 14px;
+            flex: 1 1 160px;
+            max-width: 280px;
+            border: 1px solid var(--primary-color);
+            border-radius: 8px;
+            background: #2a2a2a;
+            color: var(--text-color);
+            font-size: 1em;
+        }
+
+        #setUserButton {
+            padding: 10px 22px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1em;
+            white-space: nowrap;
+        }
+
+        #setUserButton:hover { background: #e03e00; }
+
+        #currentUserDisplay {
+            margin: 0.2em 0 0;
+            font-size: 1.15em;
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+
+        .game-locked { opacity: var(--disabled-opacity); pointer-events: none; }
+
+        /* ── 8-Ball ── */
+        #eight-ball-container {
+            perspective: 1400px;
+            display: flex;
+            justify-content: center;
+            margin: 0.6em 0;
+        }
+
+        .eight-ball {
+            width: var(--ball-size);
+            height: var(--ball-size);
+            border-radius: 50%;
+            position: relative;
+            cursor: pointer;
+            transform-style: preserve-3d;
+            transform: rotateX(var(--rotateX, 0deg)) rotateY(var(--rotateY, 0deg));
+            transition: transform 0.08s linear;
+
+            /* Deep realistic ball gradient */
+            background:
+                radial-gradient(circle at 38% 35%, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0) 55%),
+                radial-gradient(circle at 60% 65%, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0) 60%),
+                radial-gradient(circle at 50% 50%, #2a2a2a 0%, #0a0a0a 55%, #000 100%);
+            background-color: #000;
+
+            box-shadow:
+                inset 0 -8px 30px rgba(0,0,0,0.95),
+                inset 0 6px 20px rgba(255,255,255,0.06),
+                0 20px 60px rgba(0,0,0,0.75),
+                0 4px 16px rgba(0,0,0,0.5);
+        }
+
+        /* Specular glare */
+        .eight-ball::before {
+            content: '';
+            position: absolute;
+            top: 8%;
+            left: 14%;
+            width: 38%;
+            height: 32%;
+            border-radius: 50%;
+            background: radial-gradient(ellipse at 40% 40%,
+                rgba(255,255,255,0.75) 0%,
+                rgba(255,255,255,0.3) 30%,
+                rgba(255,255,255,0) 70%);
+            transform: rotate(-30deg);
+            pointer-events: none;
+        }
+
+        /* Bottom rim light */
+        .eight-ball::after {
+            content: '';
+            position: absolute;
+            bottom: 5%;
+            left: 25%;
+            width: 50%;
+            height: 14%;
+            border-radius: 50%;
+            background: radial-gradient(ellipse, rgba(80,80,80,0.35) 0%, rgba(0,0,0,0) 70%);
+            pointer-events: none;
+        }
+
+        /* White circle with "8" on outside */
+        .ball-label {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) translateZ(1px);
+            width: 28%;
+            height: 28%;
+            border-radius: 50%;
+            background: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: calc(var(--ball-size) * 0.1);
+            font-weight: 900;
+            color: #000;
+            font-family: Arial Black, sans-serif;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+            pointer-events: none;
+            opacity: 1;
+            transition: opacity 0.3s;
+        }
+
+        .ball-label.hidden { opacity: 0; }
+
+        /* Answer window (sits on top of the white circle area, hidden until asked) */
+        .answer-window {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) translateZ(2px);
+            width: 46%;
+            height: 46%;
+            background: radial-gradient(ellipse at 50% 40%, #0d1b6e 0%, #050d3a 60%, #000 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border: 3px solid #050d3a;
+            box-shadow: inset 0 0 18px rgba(0,0,60,0.9), inset 0 0 6px rgba(100,150,255,0.15);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .answer-window.revealed { opacity: 1; }
+
+        .answer-triangle {
+            width: 0;
+            height: 0;
+            border-left: calc(var(--ball-size) * 0.1) solid transparent;
+            border-right: calc(var(--ball-size) * 0.1) solid transparent;
+            border-bottom: calc(var(--ball-size) * 0.165) solid #1a237e;
+            position: relative;
+            filter: drop-shadow(0 0 4px rgba(100,150,255,0.4));
+        }
+
+        #answer {
+            color: #90caf9;
+            font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+            font-size: calc(var(--ball-size) * 0.055);
+            font-weight: bold;
+            width: calc(var(--ball-size) * 0.2);
+            text-align: center;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -40%) scale(0.8);
+            opacity: 0;
+            filter: blur(3px);
+            transition: opacity 0.6s ease-out, transform 0.6s ease-out, filter 0.6s ease-out, color 0.3s, text-shadow 0.3s;
+            line-height: 1.2;
+            text-shadow: 0 0 8px rgba(100,180,255,0.8);
+        }
+
+        #answer.visible {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+            filter: blur(0);
+        }
+
+        #answer.positive {
+            color: #69f0ae;
+            text-shadow: 0 0 10px rgba(105,240,174,0.9);
+        }
+
+        #answer.negative {
+            color: #ff5252;
+            text-shadow: 0 0 10px rgba(255,82,82,0.9);
+        }
+
+        .answer-triangle.positive { border-bottom-color: #1b5e20; }
+        .answer-triangle.negative { border-bottom-color: #7f0000; }
+
+        /* ── Share button ── */
+        #shareBtn {
+            display: none;
+            margin: 0.9em auto 0;
+            padding: 10px 24px;
+            background: linear-gradient(135deg, #ff4500, #ff6a00);
+            color: #fff;
+            border: none;
+            border-radius: 24px;
+            font-size: 0.95em;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(255,69,0,0.4);
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+
+        #shareBtn:hover { transform: scale(1.04); box-shadow: 0 6px 18px rgba(255,69,0,0.5); }
+        #shareBtn:active { transform: scale(0.97); }
+
+        /* Shake animation */
+        .eight-ball.shake {
+            animation: shake 0.85s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes shake {
+          0%   { transform: rotateX(var(--rotateX,0deg)) rotateY(var(--rotateY,0deg)) translate3d(0,0,0); }
+          10%, 90% { transform: rotateX(var(--rotateX,0deg)) rotateY(var(--rotateY,0deg)) translate3d(-4px,2px,0); }
+          20%, 80% { transform: rotateX(var(--rotateX,0deg)) rotateY(var(--rotateY,0deg)) translate3d(5px,-3px,0); }
+          30%, 50%, 70% { transform: rotateX(var(--rotateX,0deg)) rotateY(var(--rotateY,0deg)) translate3d(-6px,3px,0) rotate(-1deg); }
+          40%, 60% { transform: rotateX(var(--rotateX,0deg)) rotateY(var(--rotateY,0deg)) translate3d(6px,-2px,0) rotate(1deg); }
+          100% { transform: rotateX(var(--rotateX,0deg)) rotateY(var(--rotateY,0deg)) translate3d(0,0,0); }
+        }
+
+        /* ── Input row ── */
+        .input-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 1em;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        #questionInput {
+            flex: 1 1 200px;
+            max-width: 380px;
+            padding: 12px 14px;
+            border: 1px solid var(--primary-color);
+            border-radius: 8px;
+            background-color: #2a2a2a;
+            color: var(--text-color);
+            font-family: inherit;
+            font-size: 1em;
+            text-align: center;
+        }
+
+        .icon-btn {
+            background: #2a2a2a;
+            border: 1px solid #555;
+            border-radius: 8px;
+            color: #ccc;
+            cursor: pointer;
+            font-size: 1.3em;
+            padding: 10px 12px;
+            line-height: 1;
+            transition: background 0.2s, color 0.2s, border-color 0.2s;
+            flex-shrink: 0;
+        }
+
+        .icon-btn:hover { background: #3a3a3a; color: #fff; }
+        .icon-btn.listening { background: #c0392b; border-color: #e74c3c; color: #fff; animation: pulse 1s infinite; }
+        .icon-btn.granted { border-color: var(--primary-color); color: var(--primary-color); }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(231,76,60,0.5); }
+            50% { box-shadow: 0 0 0 6px rgba(231,76,60,0); }
+        }
+
+        /* Shake hint */
+        #shakeHint {
+            font-size: 0.8em;
+            color: #aaa;
+            margin-top: 0.5em;
+            min-height: 1.2em;
+        }
+
+        /* Shake permission button (iOS) */
+        #shakePermBtn {
+            display: none;
+            margin: 0.6em auto 0;
+            padding: 8px 18px;
+            background: transparent;
+            border: 1px solid #666;
+            border-radius: 8px;
+            color: #ccc;
+            font-size: 0.85em;
+            cursor: pointer;
+        }
+
+        #shakePermBtn:hover { border-color: #aaa; color: #fff; }
+
+        /* ── Feed ── */
+        .tabs { display: flex; border-bottom: 1px solid #444; margin-bottom: 0.8em; }
+        .tab { flex: 1; padding: 0.7em; cursor: pointer; background: transparent; border: none; color: #888; font-weight: bold; font-size: 0.95em; }
+        .tab.active { color: var(--primary-color); border-bottom: 2px solid var(--primary-color); }
+
+        #feedContent { flex-grow: 1; overflow-y: auto; padding-right: 6px; }
+        .feed-item { background: rgba(255,255,255,0.05); padding: 0.9em; border-radius: 8px; margin-bottom: 0.8em; text-align: left; }
+        .feed-item p { margin: 0; }
+        .feed-item .user { font-size: 0.75em; color: #aaa; margin-bottom: 3px; }
+        .feed-item .question { font-weight: bold; color: #fff; }
+        .feed-item .feed-answer { color: var(--primary-color); margin-top: 3px; }
+
+        /* ── Responsive ── */
+        @media (max-width: 480px) {
+            body { padding: 10px; }
+            .game-container { padding: 1.2em 1em; }
+            h1 { font-size: 1.4em; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-container">
+    <div class="game-container">
+        <div id="userManagement" class="user-management">
+            <h2>Enter Your Name</h2>
+            <div class="user-row">
+                <input type="text" id="usernameInput" placeholder="e.g., Chris">
+                <button id="setUserButton">Let's Go</button>
+            </div>
+        </div>
+
+        <div id="welcomeMessage" style="display:none;">
+            <h2 id="currentUserDisplay"></h2>
+            <button id="changeUserBtn" style="background:transparent;border:none;color:#888;font-size:0.8em;cursor:pointer;text-decoration:underline;margin-top:4px;">Change user</button>
+        </div>
+
+        <div id="gameArea" class="game-locked">
+            <h1>Magic 8-Ball</h1>
+            <p style="color:#aaa; margin:0 0 0.4em;">Type or speak your question, then shake or click the ball</p>
+
+            <div id="eight-ball-container">
+                <div class="eight-ball" id="eightBall">
+                    <div class="ball-label" id="ballLabel">8</div>
+                    <div class="answer-window" id="answerWindow">
+                        <div class="answer-triangle">
+                            <div id="answer"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-row">
+                <input type="text" id="questionInput" placeholder="Ask a yes/no question…">
+                <button class="icon-btn" id="micBtn" title="Speak your question">🎤</button>
+            </div>
+
+            <button id="shareBtn">📤 Share this answer</button>
+            <div id="shakeHint"></div>
+            <button id="shakePermBtn">📳 Enable shake on iPhone</button>
+        </div>
+    </div>
+
+    <div class="feed-container">
+        <div class="tabs">
+            <button class="tab active" id="publicFeedTab">Public Feed</button>
+            <button class="tab" id="privateHistoryTab">My History</button>
+        </div>
+        <div id="feedContent"></div>
+    </div>
+</div>
+
+<script>
+    /* ── DOM refs ── */
+    const eightBall        = document.getElementById('eightBall');
+    const ballLabel        = document.getElementById('ballLabel');
+    const answerWindow     = document.getElementById('answerWindow');
+    const answerDiv        = document.getElementById('answer');
+    const questionInput    = document.getElementById('questionInput');
+    const feedContent      = document.getElementById('feedContent');
+    const publicFeedTab    = document.getElementById('publicFeedTab');
+    const privateHistoryTab= document.getElementById('privateHistoryTab');
+    const userManagementDiv= document.getElementById('userManagement');
+    const welcomeMessageDiv= document.getElementById('welcomeMessage');
+    const currentUserDisplay=document.getElementById('currentUserDisplay');
+    const usernameInput    = document.getElementById('usernameInput');
+    const setUserButton    = document.getElementById('setUserButton');
+    const gameArea         = document.getElementById('gameArea');
+    const micBtn           = document.getElementById('micBtn');
+    const shakeHint        = document.getElementById('shakeHint');
+    const shakePermBtn     = document.getElementById('shakePermBtn');
+
+    /* ── DOM refs (new) ── */
+    const shareBtn = document.getElementById('shareBtn');
+    const answerTriangle = document.querySelector('.answer-triangle');
+
+    /* ── State ── */
+    let currentUsername = null;
+    let activeTab = 'public';
+    let isAnimating = false;
+    let lastShakeTime = 0;
+    let lastQuestion = '';
+    let lastAnswer = '';
+
+    /* ── Answer type lookup ── */
+    const positiveAnswers = new Set([
+        "Fuck yeah", "Fo sho", "Facts", "You already know that",
+        "100", "Big facts", "Guilty", "On Jesus' sandals",
+        "Yeahhh", "Don't ask that shit again"
+    ]);
+    const negativeAnswers = new Set([
+        "Fuck no", "Dead ass", "You bugging", "Don't bet on it", "Nahhhh"
+    ]);
+
+    function getAnswerType(answer) {
+        if (positiveAnswers.has(answer)) return 'positive';
+        if (negativeAnswers.has(answer)) return 'negative';
+        return 'neutral';
+    }
+
+    const answers = [
+        // Positive
+        "Fuck yeah", "Fo sho", "Facts", "You already know that",
+        "100", "Big facts", "Guilty", "On Jesus' sandals",
+        "Yeahhh", "Don't ask that shit again",
+        // Neutral
+        "I'm smacked right now", "Bro ask your mom",
+        "Ask again later", "Smoking crack", "Tired",
+        // Negative
+        "Fuck no", "Dead ass", "You bugging",
+        "Don't bet on it", "Nahhhh"
+    ];
+
+    /* ── Storage helpers ── */
+    const getPublicFeed    = () => JSON.parse(localStorage.getItem('magic8Ball_publicFeed') || '[]');
+    const savePublicFeed   = f  => localStorage.setItem('magic8Ball_publicFeed', JSON.stringify(f));
+    const getPrivateHistory= () => JSON.parse(localStorage.getItem(`magic8Ball_history_${currentUsername}`) || '[]');
+    const savePrivateHistory=h  => localStorage.setItem(`magic8Ball_history_${currentUsername}`, JSON.stringify(h));
+
+    /* ── User management ── */
+    function checkLocalStorageForUsername() {
+        const saved = localStorage.getItem('magic8BallUsername');
+        if (saved) { currentUsername = saved; showWelcomeMessage(); }
+    }
+
+    function showWelcomeMessage() {
+        userManagementDiv.style.display = 'none';
+        welcomeMessageDiv.style.display = 'block';
+        currentUserDisplay.textContent  = `Welcome, ${currentUsername}! 🎱`;
+        gameArea.classList.remove('game-locked');
+        renderCurrentTab();
+        initShake();
+    }
+
+    function logOut() {
+        localStorage.removeItem('magic8BallUsername');
+        currentUsername = null;
+        usernameInput.value = '';
+        welcomeMessageDiv.style.display = 'none';
+        userManagementDiv.style.display = 'block';
+        gameArea.classList.add('game-locked');
+        answerDiv.classList.remove('visible');
+        answerWindow.classList.remove('revealed');
+        ballLabel.classList.remove('hidden');
+    }
+
+    function setUser() {
+        const name = usernameInput.value.trim();
+        if (!name) { alert('Please enter a name.'); return; }
+        currentUsername = name;
+        localStorage.setItem('magic8BallUsername', name);
+        showWelcomeMessage();
+    }
+
+    /* ── Feed rendering ── */
+    function renderCurrentTab() {
+        renderFeed(activeTab === 'public' ? getPublicFeed() : getPrivateHistory());
+    }
+
+    function renderFeed(items) {
+        feedContent.innerHTML = '';
+        if (!items.length) {
+            feedContent.innerHTML = '<p style="text-align:center;color:#888;">Nothing here yet…</p>';
+            return;
+        }
+        items.forEach(item => {
+            const d = document.createElement('div');
+            d.className = 'feed-item';
+            d.innerHTML = `
+                <p class="user">${item.username || 'Anonymous'} asked:</p>
+                <p class="question">"${item.question}"</p>
+                <p class="feed-answer">${item.answer}</p>`;
+            feedContent.appendChild(d);
+        });
+    }
+
+    /* ── Core ask logic ── */
+    function askQuestion() {
+        if (isAnimating || !currentUsername) return;
+        const questionText = questionInput.value.trim();
+        if (!questionText) { alert('Ask a question first!'); return; }
+
+        isAnimating = true;
+
+        /* Reset visuals */
+        answerDiv.classList.remove('visible', 'positive', 'negative');
+        answerTriangle.classList.remove('positive', 'negative');
+        answerWindow.classList.remove('revealed');
+        ballLabel.classList.remove('hidden');
+        shareBtn.style.display = 'none';
+        eightBall.classList.add('shake');
+
+        const chosenAnswer = answers[Math.floor(Math.random() * answers.length)];
+        const answerType = getAnswerType(chosenAnswer);
+
+        /* Save to storage */
+        const entry = { question: questionText, answer: chosenAnswer, username: currentUsername, timestamp: Date.now() };
+        const pub = getPublicFeed(); pub.unshift(entry); savePublicFeed(pub.slice(0, 50));
+        const priv = getPrivateHistory(); priv.unshift(entry); savePrivateHistory(priv.slice(0, 50));
+
+        /* Reveal answer after shake */
+        setTimeout(() => {
+            eightBall.classList.remove('shake');
+            ballLabel.classList.add('hidden');
+            answerWindow.classList.add('revealed');
+
+            /* Haptic feedback */
+            if (navigator.vibrate) {
+                if (answerType === 'positive') navigator.vibrate([60]);
+                else if (answerType === 'negative') navigator.vibrate([60, 80, 60]);
+                else navigator.vibrate([120]);
+            }
+
+            setTimeout(() => {
+                answerDiv.textContent = chosenAnswer;
+                if (answerType === 'positive') answerDiv.classList.add('positive');
+                if (answerType === 'negative') { answerDiv.classList.add('negative'); answerTriangle.classList.add('negative'); }
+                if (answerType === 'positive') answerTriangle.classList.add('positive');
+                answerDiv.classList.add('visible');
+
+                lastQuestion = questionText;
+                lastAnswer = chosenAnswer;
+                questionInput.value = '';
+                isAnimating = false;
+                shareBtn.style.display = 'inline-block';
+                renderCurrentTab();
+                speakAnswer(chosenAnswer);
+            }, 300);
+        }, 950);
+    }
+
+    /* ── Speech synthesis (answer read aloud) ── */
+    function speakAnswer(text) {
+        if (!window.speechSynthesis) return;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.rate = 0.92;
+        u.pitch = 0.85;
+        window.speechSynthesis.speak(u);
+    }
+
+    /* ── Speech recognition (mic input) ── */
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let isListening = false;
+
+    if (SpeechRecognition) {
+        recognition = new SpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = true;
+        recognition.lang = 'en-US';
+
+        recognition.onstart = () => {
+            isListening = true;
+            micBtn.classList.add('listening');
+            micBtn.title = 'Listening…';
+            questionInput.placeholder = 'Listening…';
+        };
+
+        recognition.onresult = (e) => {
+            let transcript = '';
+            for (let i = e.resultIndex; i < e.results.length; i++) {
+                transcript += e.results[i][0].transcript;
+            }
+            questionInput.value = transcript;
+        };
+
+        recognition.onerror = (e) => {
+            console.warn('Speech error:', e.error);
+            stopListening();
+        };
+
+        recognition.onend = () => stopListening();
+    } else {
+        micBtn.style.opacity = '0.3';
+        micBtn.title = 'Speech not supported in this browser';
+        micBtn.disabled = true;
+    }
+
+    function stopListening() {
+        isListening = false;
+        micBtn.classList.remove('listening');
+        micBtn.title = 'Speak your question';
+        questionInput.placeholder = 'Ask a yes/no question…';
+    }
+
+    micBtn.addEventListener('click', () => {
+        if (!recognition) return;
+        if (isListening) {
+            recognition.stop();
+        } else {
+            try { recognition.start(); } catch(e) { console.warn(e); }
+        }
+    });
+
+    /* ── DeviceMotion shake detection ── */
+    function initShake() {
+        if (!window.DeviceMotionEvent) {
+            shakeHint.textContent = 'Click the ball to reveal your answer';
+            return;
+        }
+
+        /* iOS 13+ requires explicit permission */
+        if (typeof DeviceMotionEvent.requestPermission === 'function') {
+            shakePermBtn.style.display = 'inline-block';
+            shakePermBtn.addEventListener('click', async () => {
+                try {
+                    const perm = await DeviceMotionEvent.requestPermission();
+                    if (perm === 'granted') {
+                        shakePermBtn.style.display = 'none';
+                        shakeHint.textContent = '📳 Shake enabled! Ask something & shake.';
+                        startShakeListener();
+                    }
+                } catch(e) { console.warn('Motion permission denied', e); }
+            }, { once: true });
+        } else {
+            /* Android / desktop — just start */
+            startShakeListener();
+            shakeHint.textContent = 'Ask something, then shake your phone 📳';
+        }
+    }
+
+    function startShakeListener() {
+        let lastX = null, lastY = null, lastZ = null;
+
+        window.addEventListener('devicemotion', (e) => {
+            const { x, y, z } = e.accelerationIncludingGravity || {};
+            if (x == null) return;
+
+            if (lastX !== null) {
+                const dX = Math.abs(x - lastX);
+                const dY = Math.abs(y - lastY);
+                const dZ = Math.abs(z - lastZ);
+                const force = dX + dY + dZ;
+
+                if (force > 40) {
+                    const now = Date.now();
+                    if (now - lastShakeTime > 1500) {
+                        lastShakeTime = now;
+                        askQuestion();
+                    }
+                }
+            }
+
+            lastX = x; lastY = y; lastZ = z;
+        });
+    }
+
+    /* ── 3D mouse / touch tilt ── */
+    document.addEventListener('mousemove', (e) => {
+        const yR = -22 * ((e.clientX - innerWidth / 2) / innerWidth);
+        const xR =  22 * ((e.clientY - innerHeight / 2) / innerHeight);
+        eightBall.style.setProperty('--rotateY', `${yR}deg`);
+        eightBall.style.setProperty('--rotateX', `${xR}deg`);
+    });
+
+    /* Touch tilt for mobile */
+    if (window.DeviceOrientationEvent) {
+        window.addEventListener('deviceorientation', (e) => {
+            if (e.gamma == null) return;
+            const yR = Math.max(-25, Math.min(25, e.gamma * 0.6));
+            const xR = Math.max(-25, Math.min(25, (e.beta - 45) * 0.5));
+            eightBall.style.setProperty('--rotateY', `${yR}deg`);
+            eightBall.style.setProperty('--rotateX', `${xR}deg`);
+        });
+    }
+
+    /* ── Tab switching ── */
+    function switchTab(tab) {
+        activeTab = tab;
+        publicFeedTab.classList.toggle('active', tab === 'public');
+        privateHistoryTab.classList.toggle('active', tab === 'private');
+        renderCurrentTab();
+    }
+
+    /* ── Share ── */
+    shareBtn.addEventListener('click', async () => {
+        const text = `🎱 I asked the Magic 8-Ball: "${lastQuestion}"\n\nIt said: "${lastAnswer}"`;
+        if (navigator.share) {
+            try { await navigator.share({ title: 'Magic 8-Ball', text }); } catch(e) { /* user cancelled */ }
+        } else {
+            await navigator.clipboard.writeText(text);
+            shareBtn.textContent = '✅ Copied!';
+            setTimeout(() => { shareBtn.textContent = '📤 Share this answer'; }, 2000);
+        }
+    });
+
+    /* ── Event listeners ── */
+    setUserButton.addEventListener('click', setUser);
+    usernameInput.addEventListener('keyup', (e) => e.key === 'Enter' && setUser());
+    document.getElementById('changeUserBtn').addEventListener('click', logOut);
+    eightBall.addEventListener('click', askQuestion);
+    questionInput.addEventListener('keyup', (e) => e.key === 'Enter' && askQuestion());
+    publicFeedTab.addEventListener('click', () => switchTab('public'));
+    privateHistoryTab.addEventListener('click', () => switchTab('private'));
+
+    /* ── Init ── */
+    checkLocalStorageForUsername();
+</script>
+</body>
+</html>
